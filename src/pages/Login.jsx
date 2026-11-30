@@ -22,14 +22,13 @@ export default function Login() {
     setCargando(true);
 
     try {
-      // El backend espera el rol en mayúsculas: "CLIENTE", "CONDUCTOR" o "ADMIN"
-      await loginUsuario(emailLogin, passwordLogin, perfil.toUpperCase());
+      const usuario = await loginUsuario(emailLogin, passwordLogin, perfil.toUpperCase());
 
-      if (perfil === 'cliente') {
+      if (usuario.rol === 'CLIENTE') {
         navigate('/cliente');
-      } else if (perfil === 'conductor') {
+      } else if (usuario.rol === 'CONDUCTOR') {
         navigate('/conductor');
-      } else if (perfil === 'admin') {
+      } else if (usuario.rol === 'ADMIN') {
         navigate('/admin');
       }
     } catch (error) {
@@ -52,7 +51,7 @@ export default function Login() {
         nombreCompleto: nombreRegistro,
         email: emailRegistro,
         password: passwordRegistro,
-        rol: 'CLIENTE', // Los nuevos registros entran como CLIENTE por defecto
+        rol: 'CLIENTE',
       });
 
       alert('¡Usuario registrado con éxito! Ya puedes iniciar sesión.');
@@ -70,7 +69,6 @@ export default function Login() {
       <div className="container py-5">
         <div className="row g-4 justify-content-center">
 
-          {/* ==================== COLUMNA IZQUIERDA: INICIO DE SESIÓN ==================== */}
           <div className="col-md-5">
             <div className="card p-4 shadow-sm h-100">
               <h3 className="text-center mb-4 fw-bold">Inicio de sesión</h3>
@@ -132,7 +130,6 @@ export default function Login() {
             </div>
           </div>
 
-          {/* ==================== COLUMNA DERECHA: REGISTRO DE USUARIO ==================== */}
           <div className="col-md-5">
             <div className="card p-4 shadow-sm h-100">
               <h3 className="text-center mb-4 fw-bold">Registro de usuario</h3>

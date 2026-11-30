@@ -1,164 +1,60 @@
-const API_URL = "http://localhost:8080/api";
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 
-// Helper para incluir el token JWT en las peticiones protegidas
-const getAuthHeaders = () => {
-  const token = localStorage.getItem("token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-};
-
-// ================= AUTENTICACIÓN =================
-export const loginUsuario = async (email, password, rol) => {
-  const res = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, rol }),
+export function cerrarSesion() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('usuario');
+}
+export function usuarioActual() {
+  try { return JSON.parse(localStorage.getItem('usuario') || 'null'); }
+  catch { return null; }
+}
+function guardarSesion(data) {
+  const { token, ...usuario } = data;
+  localStorage.setItem('token', token);
+  localStorage.setItem('usuario', JSON.stringify(usuario));
+  return usuario;
+}
+async function peticion(ruta, method = 'GET', body, publica = false) {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}${ruta}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(!publica && token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  if (!res.ok) throw new Error("Credenciales o rol incorrectos");
-  const data = await res.json();
-
-  localStorage.setItem("token", data.token);
-  localStorage.setItem("usuario", JSON.stringify(data));
-  return data;
-};
-
-export const registrarUsuario = async (usuario) => {
-  const res = await fetch(`${API_URL}/auth/registro`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(usuario),
-  });
-  if (!res.ok) throw new Error("Error al registrar usuario");
-  return res.json();
-};
-
-export const cerrarSesion = () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("usuario");
-};
-
-// ================= VEHÍCULOS Y MÉTRICAS (ADMIN) =================
-export const obtenerVehiculos = async () => {
-  const res = await fetch(`${API_URL}/vehiculos`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const obtenerVehiculosDisponibles = async () => {
-  const res = await fetch(`${API_URL}/vehiculos/disponibles`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const obtenerMetricasAdmin = async () => {
-  const res = await fetch(`${API_URL}/vehiculos/metricas`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const crearVehiculo = async (vehiculo) => {
-  const res = await fetch(`${API_URL}/vehiculos`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(vehiculo),
-  });
-  if (!res.ok) throw new Error("Error al crear vehículo");
-  return res.json();
-};
-
-export const actualizarVehiculo = async (id, vehiculo) => {
-  const res = await fetch(`${API_URL}/vehiculos/${id}`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(vehiculo),
-  });
-  if (!res.ok) throw new Error("Error al actualizar vehículo");
-  return res.json();
-};
-
-export const eliminarVehiculo = async (id) => {
-  const res = await fetch(`${API_URL}/vehiculos/${id}`, {
-    method: "DELETE",
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) throw new Error("Error al eliminar vehículo");
-};
-
-// ================= VIAJES (CLIENTE / CONDUCTOR / ADMIN) =================
-export const obtenerViajes = async () => {
-  const res = await fetch(`${API_URL}/viajes`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const obtenerViajesPendientes = async () => {
-  const res = await fetch(`${API_URL}/viajes/pendientes`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const obtenerMisViajes = async () => {
-  const res = await fetch(`${API_URL}/viajes/mis-viajes`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const crearViaje = async (viaje) => {
-  const res = await fetch(`${API_URL}/viajes`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(viaje),
-  });
-  if (!res.ok) throw new Error("Error al crear el viaje");
-  return res.json();
-};
-
-export const asignarViaje = async (id, asignacion) => {
-  const res = await fetch(`${API_URL}/viajes/${id}/asignar`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(asignacion),
-  });
-  if (!res.ok) throw new Error("Error al asignar vehículo y conductor");
-  return res.json();
-};
-
-export const actualizarEstadoViaje = async (id, estado) => {
-  const res = await fetch(`${API_URL}/viajes/${id}/estado`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ estado }),
-  });
-  if (!res.ok) throw new Error("Error al actualizar estado del viaje");
-  return res.json();
-};
-
-export const calificarViaje = async (id, calificacion) => {
-  const res = await fetch(`${API_URL}/viajes/${id}/calificar`, {
-    method: "PUT",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ calificacion }),
-  });
-  if (!res.ok) throw new Error("Error al calificar el viaje");
-  return res.json();
-};
-
-export const eliminarViaje = async (id) => {
-  const res = await fetch(`${API_URL}/viajes/${id}`, {
-    method: "DELETE",
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) throw new Error("Error al eliminar el viaje");
-};
-
-// ================= NOVEDADES (CONDUCTOR / ADMIN) =================
-export const obtenerNovedades = async () => {
-  const res = await fetch(`${API_URL}/novedades`, { headers: getAuthHeaders() });
-  return res.json();
-};
-
-export const reportarNovedad = async (novedad) => {
-  const res = await fetch(`${API_URL}/novedades`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify(novedad),
-  });
-  if (!res.ok) throw new Error("Error al reportar novedad");
-  return res.json();
-};
+  if (!res.ok) {
+    if (res.status === 401 && !publica) {
+      cerrarSesion();
+      window.location.assign('/');
+    }
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.mensaje || error.message || `Error HTTP ${res.status}`);
+  }
+  return res.status === 204 ? undefined : res.json();
+}
+export async function loginUsuario(email, password, rol) {
+  return guardarSesion(await peticion('/auth/login', 'POST', { email, password, rol }, true));
+}
+export const registrarUsuario = usuario => peticion('/auth/register', 'POST', usuario, true);
+export async function verificarSesion() {
+  const usuario = await peticion('/auth/me');
+  localStorage.setItem('usuario', JSON.stringify(usuario));
+  return usuario;
+}
+export async function renovarSesion() { return guardarSesion(await peticion('/auth/refresh', 'POST')); }
+export const obtenerConductores = () => peticion('/auth/conductores');
+export const obtenerVehiculos = () => peticion('/vehiculos');
+export const obtenerVehiculosDisponibles = () => peticion('/vehiculos/disponibles');
+export const obtenerMetricasAdmin = () => peticion('/vehiculos/metricas');
+export const crearVehiculo = vehiculo => peticion('/vehiculos', 'POST', vehiculo);
+export const actualizarVehiculo = (id, vehiculo) => peticion(`/vehiculos/${id}`, 'PUT', vehiculo);
+export const eliminarVehiculo = id => peticion(`/vehiculos/${id}`, 'DELETE');
+export const obtenerViajes = () => peticion('/viajes');
+export const obtenerViajesPendientes = () => peticion('/viajes/pendientes');
+export const obtenerMisViajes = () => peticion('/viajes/mis-viajes');
+export const crearViaje = viaje => peticion('/viajes', 'POST', viaje);
+export const asignarViaje = (id, asignacion) => peticion(`/viajes/${id}/asignar`, 'PUT', asignacion);
+export const actualizarEstadoViaje = (id, estado) => peticion(`/viajes/${id}/estado`, 'PUT', { estado });
+export const calificarViaje = (id, calificacion) => peticion(`/viajes/${id}/calificar`, 'PUT', { calificacion });
+export const eliminarViaje = id => peticion(`/viajes/${id}`, 'DELETE');
+export const obtenerNovedades = () => peticion('/novedades');
+export const reportarNovedad = novedad => peticion('/novedades', 'POST', novedad);

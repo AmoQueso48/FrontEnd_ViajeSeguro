@@ -1,6 +1,8 @@
+import { usuarioActual } from '../services/api';
 import { Link } from 'react-router-dom';
 
 export default function Footer() {
+  const rol = usuarioActual()?.rol;
   return (
     <footer className="pp-footer mt-5 py-4">
       <div className="container">
@@ -24,9 +26,9 @@ export default function Footer() {
           <div className="col-md-4">
             <h2 className="h6 fw-semibold">Accesos</h2>
             <ul className="list-unstyled mb-0">
-              <li><Link to="/cliente">Portal cliente</Link></li>
-              <li><Link to="/conductor">Portal conductor</Link></li>
-              <li><Link to="/admin">Panel administración</Link></li>
+              {rol === "CLIENTE" && <li><Link to="/cliente">Portal cliente</Link></li>}
+              {rol === "CONDUCTOR" && <li><Link to="/conductor">Portal conductor</Link></li>}
+              {rol === "ADMIN" && <li><Link to="/admin">Panel administración</Link></li>}
             </ul>
           </div>
         </div>

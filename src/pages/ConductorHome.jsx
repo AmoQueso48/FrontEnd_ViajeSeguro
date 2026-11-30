@@ -3,7 +3,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import Boton from '../components/Boton';
 import imagenViaje from '../assets/viaje.jpg';
-import { obtenerViajes, reportarNovedad } from '../services/api';
+import { obtenerMisViajes, reportarNovedad, actualizarEstadoViaje } from '../services/api';
 
 const tiposDeNovedad = [
   'Retraso',
@@ -14,6 +14,7 @@ const tiposDeNovedad = [
 ];
 
 export default function ConductorHome() {
+  const [errorCarga, setErrorCarga] = useState('');
   const [viajeAsignado, setViajeAsignado] = useState(null);
   const [cargandoViaje, setCargandoViaje] = useState(true);
 
@@ -24,19 +25,15 @@ export default function ConductorHome() {
   useEffect(() => {
     const cargarViajeConductor = async () => {
       try {
-        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const viajes = await obtenerViajes();
+        const viajes = await obtenerMisViajes();
 
         if (Array.isArray(viajes) && viajes.length > 0) {
-          // Buscamos el viaje asignado a este conductor (o el primero activo si es demo)
           const miViaje =
-            viajes.find((v) => v.conductor?.id === usuario.id && v.estado !== 'FINALIZADO') ||
-            viajes.find((v) => v.conductor?.id === usuario.id) ||
-            viajes[0];
+            viajes.find((v) => ['ASIGNADO', 'EN_CURSO', 'CON_RETRASO'].includes(v.estado)) || null;
           setViajeAsignado(miViaje);
         }
       } catch (error) {
-        console.error('Error al cargar orden de viaje:', error);
+        setErrorCarga('No se pudieron obtener los viajes: ' + error.message);
       } finally {
         setCargandoViaje(false);
       }
@@ -45,6 +42,10 @@ export default function ConductorHome() {
     cargarViajeConductor();
   }, []);
 
+  const cambiarEstado = async estado => {
+    try { setViajeAsignado(await actualizarEstadoViaje(viajeAsignado.id, estado)); }
+    catch (error) { alert(error.message); }
+  };
   const formatearFecha = (fechaIso) => {
     if (!fechaIso) return 'Por confirmar';
     const fecha = new Date(fechaIso);
@@ -81,12 +82,12 @@ export default function ConductorHome() {
     e.preventDefault();
 
     if (!tipoNovedad || !descripcion.trim()) {
-      alert('⚠️ Por favor completa todos los campos para enviar el reporte.');
+      alert('Por favor completa todos los campos para enviar el reporte.');
       return;
     }
 
     if (!viajeAsignado?.id) {
-      alert('⚠️ No tienes un viaje asignado activo para asociar la novedad.');
+      alert('No tienes un viaje asignado activo para asociar la novedad.');
       return;
     }
 
@@ -103,7 +104,7 @@ export default function ConductorHome() {
       setDescripcion('');
     } catch (error) {
       console.error('Error al enviar novedad:', error);
-      alert('❌ Ocurrió un error al enviar el reporte. Verifica tu sesión.');
+      alert('Ocurrió un error al enviar el reporte. Verifica tu sesión.');
     } finally {
       setEnviandoReporte(false);
     }
@@ -112,8 +113,8 @@ export default function ConductorHome() {
   return (
     <div className="d-flex flex-column min-vh-100 bg-light">
       <Header />
+      {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
-      {/* ==================== TÍTULO ==================== */}
       <div className="pp-hero mb-4">
         <div className="container">
           <h1 className="fw-bold mb-2">Tu próximo viaje</h1>
@@ -126,7 +127,6 @@ export default function ConductorHome() {
       <main className="flex-grow-1">
         <div className="container pb-4">
 
-          {/* ==================== ORDEN DE VIAJE + IMAGEN ==================== */}
           <div className="row g-4 align-items-center mt-1">
             <div className="col-md-6">
               <div className="card p-4 shadow-sm pp-card-accent">
@@ -153,10 +153,14 @@ export default function ConductorHome() {
                 ) : (
                   <p className="text-muted mb-0">No tienes viajes asignados actualmente.</p>
                 )}
+                {viajeAsignado?.estado === 'ASIGNADO' && <button className="btn btn-primary mt-3" onClick={() => cambiarEstado('EN_CURSO')}>Iniciar viaje</button>}
+                {['EN_CURSO', 'CON_RETRASO'].includes(viajeAsignado?.estado) && <div className="d-flex gap-2 mt-3">
+                  <button className="btn btn-warning" onClick={() => cambiarEstado('CON_RETRASO')}>Marcar retraso</button>
+                  <button className="btn btn-success" onClick={() => cambiarEstado('FINALIZADO')}>Finalizar viaje</button>
+                </div>}
               </div>
             </div>
 
-            {/* Imagen de Farellones / Cordillera */}
             <div className="col-md-6">
               <div className="card shadow-sm border-0 overflow-hidden">
                 <img
@@ -169,7 +173,6 @@ export default function ConductorHome() {
             </div>
           </div>
 
-          {/* ==================== REPORTAR UNA NOVEDAD ==================== */}
           <section className="mt-5">
             <div className="card p-4 shadow-sm border-0">
               <h2 className="h4 fw-semibold mb-3">Reportar una novedad</h2>

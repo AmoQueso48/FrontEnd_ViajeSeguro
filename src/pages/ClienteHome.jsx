@@ -4,6 +4,7 @@ import Footer from '../components/Footer';
 import { crearViaje, obtenerMisViajes, calificarViaje } from '../services/api';
 
 export default function ClienteHome() {
+  const [errorCarga, setErrorCarga] = useState('');
   const [origen, setOrigen] = useState('');
   const [destino, setDestino] = useState('');
   const [pasajeros, setPasajeros] = useState('');
@@ -21,7 +22,7 @@ export default function ClienteHome() {
         setMisViajes(viajes);
       }
     } catch (error) {
-      console.error('Error al cargar viajes del cliente:', error);
+      setErrorCarga('No se pudieron obtener los viajes: ' + error.message);
     } finally {
       setCargandoViajes(false);
     }
@@ -39,8 +40,8 @@ export default function ClienteHome() {
       return;
     }
 
-    const numPasajeros = parseInt(pasajeros, 10);
-    if (isNaN(numPasajeros) || numPasajeros < 1 || numPasajeros > 50) {
+    const numPasajeros = Number(pasajeros);
+    if (!Number.isInteger(numPasajeros) || numPasajeros < 1 || numPasajeros > 50) {
       alert('Error: El número de pasajeros debe ser un valor entre 1 y 50.');
       return;
     }
@@ -99,8 +100,8 @@ export default function ClienteHome() {
   return (
     <div className="d-flex flex-column min-vh-100 bg-light">
       <Header />
+      {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
-      {/* Banner Superior con degradado */}
       <div className="pp-hero mb-5">
         <div className="container">
           <h1 className="fw-bold mb-2">¿Dónde decidirás viajar el día de hoy?</h1>
@@ -110,11 +111,9 @@ export default function ClienteHome() {
         </div>
       </div>
 
-      {/* Contenido principal: Imagen y Formulario */}
       <div className="container flex-grow-1 mb-5">
         <div className="row g-4 align-items-center">
           
-          {/* Columna Izquierda: Imagen de referencia */}
           <div className="col-lg-6">
             <div className="card shadow-sm border-0 overflow-hidden h-100">
               <img 
@@ -126,7 +125,6 @@ export default function ClienteHome() {
             </div>
           </div>
 
-          {/* Columna Derecha: Tarjeta con Formulario */}
           <div className="col-lg-6">
             <div className="card p-4 shadow-sm pp-card-accent">
               <h3 className="mb-4 fw-bold">Solicitar un viaje</h3>
@@ -180,9 +178,10 @@ export default function ClienteHome() {
                       onChange={(e) => setServicio(e.target.value)}
                     >
                       <option value="">Selecciona un servicio</option>
-                      <option value="estandar">Estándar</option>
-                      <option value="ejecutivo">Ejecutivo</option>
-                      <option value="grupal">Grupal</option>
+                      <option value="SR001">Transporte escolar</option>
+                      <option value="SR002">Transporte turístico</option>
+                      <option value="SR003">Transporte corporativo</option>
+                      <option value="SR004">Servicio especial</option>
                     </select>
                   </div>
                 </div>
@@ -212,7 +211,6 @@ export default function ClienteHome() {
 
         </div>
 
-        {/* ==================== SECCIÓN MIS VIAJES Y CALIFICACIÓN ==================== */}
         <section className="mt-5">
           <div className="card p-4 shadow-sm border-0">
             <h3 className="h4 fw-bold mb-3">Mis viajes solicitados</h3>

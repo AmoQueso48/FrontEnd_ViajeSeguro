@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import RutaProtegida from './components/RutaProtegida';
 import Login from './pages/Login';
 import ClienteHome from './pages/ClienteHome';
 import ConductorHome from './pages/ConductorHome';
@@ -9,9 +10,10 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
-        <Route path="/cliente" element={<ClienteHome />} />
-        <Route path="/conductor" element={<ConductorHome />} />
-        <Route path="/admin" element={<AdminHome />} />
+        <Route path="/cliente" element={<RutaProtegida rol="CLIENTE"><ClienteHome /></RutaProtegida>} />
+        <Route path="/conductor" element={<RutaProtegida rol="CONDUCTOR"><ConductorHome /></RutaProtegida>} />
+        <Route path="/admin" element={<RutaProtegida rol="ADMIN"><AdminHome /></RutaProtegida>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

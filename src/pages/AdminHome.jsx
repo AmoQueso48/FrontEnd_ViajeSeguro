@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import Header from '../components/Header';
+import imagenViaje from '../assets/viaje.jpg';
 import Footer from '../components/Footer';
 import {
   obtenerMetricasAdmin,
+  obtenerConductores, actualizarVehiculo,
   obtenerViajesPendientes,
   obtenerVehiculosDisponibles,
   obtenerVehiculos,
@@ -12,30 +14,7 @@ import {
   obtenerNovedades,
 } from '../services/api';
 
-const METRICAS_INICIALES = {
-  utilizacionFlota: 72,
-  viajesConRetraso: 18,
-  aumentoCombustible: 15,
-  vehiculosFueraServicio: 22,
-};
-
-const VIAJES_RESPALDO = [
-  { id: '1', origen: 'Providencia', destino: 'Aeropuerto SCL', hora: '10:00 AM' },
-  { id: '2', origen: 'Santiago Centro', destino: 'Viña del Mar', hora: '14:30 PM' },
-  { id: '3', origen: 'Las Condes', destino: 'Rancagua', hora: '18:00 PM' },
-];
-
-const VEHICULOS_RESPALDO = [
-  { id: 'bus-01', label: 'Bus MAN VIP #A41' },
-  { id: 'bus-02', label: 'Mercedes-Benz Sprinter #B12' },
-  { id: 'bus-03', label: 'Volvo B11R #C05' },
-];
-
-const CONDUCTORES_DISPONIBLES = [
-  { id: '2', legacyId: 'c1', nombre: 'Juan Pérez (Conductor Sistema)' },
-  { id: 'c2', nombre: 'Carlos Gómez' },
-  { id: 'c3', nombre: 'María González' },
-];
+const METRICAS_INICIALES = { utilizacionFlota: 0, viajesConRetraso: 0, aumentoCombustible: 15, vehiculosFueraServicio: 0 };
 
 export default function AdminHome() {
   const [viaje, setViaje] = useState('');
@@ -43,13 +22,14 @@ export default function AdminHome() {
   const [conductor, setConductor] = useState('');
 
   const [metricas, setMetricas] = useState(METRICAS_INICIALES);
-  const [viajesPendientes, setViajesPendientes] = useState(VIAJES_RESPALDO);
-  const [vehiculosDisponibles, setVehiculosDisponibles] = useState(VEHICULOS_RESPALDO);
+  const [viajesPendientes, setViajesPendientes] = useState([]);
+  const [vehiculosDisponibles, setVehiculosDisponibles] = useState([]);
   const [flotaCompleta, setFlotaCompleta] = useState([]);
   const [novedades, setNovedades] = useState([]);
+  const [conductores, setConductores] = useState([]);
+  const [errorCarga, setErrorCarga] = useState('');
   const [usandoBackend, setUsandoBackend] = useState(false);
 
-  // Estados para crear un nuevo vehículo en la flota
   const [patente, setPatente] = useState('');
   const [modelo, setModelo] = useState('');
   const [capacidad, setCapacidad] = useState('');
@@ -59,15 +39,18 @@ export default function AdminHome() {
     if (!token) return;
 
     try {
-      const [dataMetricas, dataPendientes, dataDisponibles, dataFlota, dataNovedades] =
+      const [dataMetricas, dataPendientes, dataDisponibles, dataFlota, dataNovedades, dataConductores] =
         await Promise.all([
           obtenerMetricasAdmin(),
           obtenerViajesPendientes(),
           obtenerVehiculosDisponibles(),
           obtenerVehiculos(),
           obtenerNovedades(),
+          obtenerConductores(),
         ]);
 
+      setConductores(dataConductores);
+      setErrorCarga('');
       setUsandoBackend(true);
 
       if (dataMetricas && typeof dataMetricas.utilizacionFlota === 'number') {
@@ -91,7 +74,8 @@ export default function AdminHome() {
         setNovedades(dataNovedades);
       }
     } catch (error) {
-      console.error('Error al cargar datos del panel admin:', error);
+      setUsandoBackend(false);
+      setErrorCarga('No se pudo cargar el panel: ' + error.message);
     }
   };
 
@@ -107,9 +91,10 @@ export default function AdminHome() {
       return;
     }
 
-    if (usandoBackend && !isNaN(Number(viaje)) && !isNaN(Number(vehiculo))) {
+    if (!usandoBackend) { alert('Backend no disponible'); return; }
+    {
       try {
-        const conductorIdNum = isNaN(Number(conductor)) ? 2 : Number(conductor);
+        const conductorIdNum = Number(conductor);
         await asignarViaje(Number(viaje), {
           vehiculoId: Number(vehiculo),
           conductorId: conductorIdNum,
@@ -117,7 +102,7 @@ export default function AdminHome() {
         await cargarDatosPanel();
       } catch (error) {
         console.error('Error al asignar en backend:', error);
-        alert('❌ Error al asignar vehículo y conductor en el servidor.');
+        alert('Error al asignar vehículo y conductor en el servidor.');
         return;
       }
     }
@@ -147,7 +132,7 @@ export default function AdminHome() {
       cargarDatosPanel();
     } catch (error) {
       console.error('Error al crear vehículo:', error);
-      alert('❌ No se pudo registrar el vehículo (verifica que la patente no exista).');
+      alert('No se pudo registrar el vehículo (verifica que la patente no exista).');
     }
   };
 
@@ -157,16 +142,15 @@ export default function AdminHome() {
       cargarDatosPanel();
     } catch (error) {
       console.error('Error al eliminar vehículo:', error);
-      alert('❌ No se puede eliminar el vehículo porque tiene viajes asociados.');
+      alert('No se puede eliminar el vehículo porque tiene viajes asociados.');
     }
   };
 
   return (
     <div className="d-flex flex-column min-vh-100 bg-light">
-      {/* Encabezado */}
       <Header />
+      {errorCarga && <div className="alert alert-danger">{errorCarga} <button onClick={cargarDatosPanel}>Reintentar</button></div>}
 
-      {/* Banner Principal: Panel de Administración */}
       <div className="pp-hero mb-4">
         <div className="container">
           <h1 className="fw-bold mb-2">Panel de administración</h1>
@@ -177,7 +161,6 @@ export default function AdminHome() {
       </div>
 
       <div className="container flex-grow-1 pb-5">
-        {/* ================= TARJETAS DE ESTADÍSTICAS ================= */}
         <div className="row g-3 mb-5">
           <div className="col-md-3">
             <div className="card border-0 shadow-sm p-3">
@@ -194,7 +177,7 @@ export default function AdminHome() {
           <div className="col-md-3">
             <div className="card border-0 shadow-sm p-3">
               <h2 className="display-5 fw-bold pp-stat mb-1">+{metricas.aumentoCombustible}%</h2>
-              <span className="text-muted small">Aumento en costo de combustible</span>
+              <span className="text-muted small">Aumento combustible (dato del caso, no medido)</span>
             </div>
           </div>
           <div className="col-md-3">
@@ -205,9 +188,7 @@ export default function AdminHome() {
           </div>
         </div>
 
-        {/* ================= FORMULARIO E IMAGEN ================= */}
         <div className="row g-4 align-items-center mb-5">
-          {/* Columna Izquierda: Formulario de Asignación */}
           <div className="col-lg-6">
             <div className="card p-4 shadow-sm pp-card-accent">
               <h3 className="mb-4 fw-bold">Asignar vehículo y conductor</h3>
@@ -268,9 +249,9 @@ export default function AdminHome() {
                       onChange={(e) => setConductor(e.target.value)}
                     >
                       <option value="">Selecciona un conductor</option>
-                      {CONDUCTORES_DISPONIBLES.map((c) => (
-                        <option key={c.id} value={usandoBackend ? c.id : c.legacyId || c.id}>
-                          {c.nombre}
+                      {conductores.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombreCompleto}
                         </option>
                       ))}
                     </select>
@@ -284,11 +265,10 @@ export default function AdminHome() {
             </div>
           </div>
 
-          {/* Columna Derecha: Imagen del Bus */}
           <div className="col-lg-6">
             <div className="card shadow-sm border-0 overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80"
+                src={imagenViaje}
                 alt="Bus de transporte"
                 className="card-img-top object-fit-cover"
                 style={{ height: '360px' }}
@@ -297,10 +277,8 @@ export default function AdminHome() {
           </div>
         </div>
 
-        {/* ================= GESTIÓN DE FLOTA Y NOVEDADES (CONECTADO AL BACKEND) ================= */}
         {usandoBackend && (
           <div className="row g-4">
-            {/* CRUD Flota de Vehículos */}
             <div className="col-lg-7">
               <div className="card p-4 shadow-sm border-0 h-100">
                 <h4 className="fw-bold mb-3">Gestión de Flota</h4>
@@ -376,6 +354,11 @@ export default function AdminHome() {
                             </span>
                           </td>
                           <td className="text-end">
+                            <button type="button" className="btn btn-outline-primary btn-sm me-1" disabled={v.estado === 'EN_RUTA'} onClick={async () => {
+                              const estado = v.estado === 'DISPONIBLE' ? 'FUERA_DE_SERVICIO' : 'DISPONIBLE';
+                              try { await actualizarVehiculo(v.id, {...v, estado}); await cargarDatosPanel(); }
+                              catch (e) { alert(e.message); }
+                            }}>Cambiar disponibilidad</button>
                             <button
                               type="button"
                               className="btn btn-outline-danger btn-sm"
@@ -392,7 +375,6 @@ export default function AdminHome() {
               </div>
             </div>
 
-            {/* Novedades reportadas por conductores */}
             <div className="col-lg-5">
               <div className="card p-4 shadow-sm border-0 h-100">
                 <h4 className="fw-bold mb-3">Novedades Reportadas</h4>
@@ -424,7 +406,6 @@ export default function AdminHome() {
         )}
       </div>
 
-      {/* Pie de página */}
       <Footer />
     </div>
   );
