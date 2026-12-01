@@ -22,3 +22,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Credenciales privadas
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.viajeseguro.env
+
+# Archivos generados
+node_modules/
+dist/
+coverage/
