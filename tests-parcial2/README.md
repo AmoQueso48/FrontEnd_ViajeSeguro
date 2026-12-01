@@ -1,0 +1,1 @@
+Pruebas históricas de parcial 2, preservadas como .txt para no ejecutarlas contra el contrato nuevo. Deben adaptarse con mocks de API y las restricciones de sesión. No representan cobertura ni resultados de parcial 3.
