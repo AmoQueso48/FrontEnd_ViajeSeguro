@@ -2,7 +2,7 @@ import { cerrarSesion, usuarioActual } from '../services/api';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Button, Container, Form, Nav, Navbar, NavDropdown } from 'react-bootstrap';
 
-export default function Header() {
+export default function Header({ busqueda = "", onBuscar }) {
   const navigate = useNavigate();
   const rol = usuarioActual()?.rol;
 
@@ -34,12 +34,10 @@ export default function Header() {
               Cerrar sesión
             </Button>
 
-            <Form className="d-flex gap-2" role="search" onSubmit={(e) => e.preventDefault()}>
-              <Form.Control type="search" placeholder="Buscar" aria-label="Buscar" />
-              <Button variant="outline-success" type="submit">
-                Buscar
-              </Button>
-            </Form>
+            {onBuscar && <Form className="d-flex gap-2" role="search" onSubmit={(e) => e.preventDefault()}>
+              <Form.Control type="search" placeholder="Buscar" aria-label="Buscar" value={busqueda} onChange={e => onBuscar(e.target.value)} />
+              <Button variant="outline-success" type="button" onClick={() => onBuscar('')}>Limpiar</Button>
+            </Form>}
           </div>
         </Navbar.Collapse>
       </Container>

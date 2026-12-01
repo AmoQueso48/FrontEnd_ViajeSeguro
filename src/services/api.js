@@ -58,3 +58,7 @@ export const calificarViaje = (id, calificacion) => peticion(`/viajes/${id}/cali
 export const eliminarViaje = id => peticion(`/viajes/${id}`, 'DELETE');
 export const obtenerNovedades = () => peticion('/novedades');
 export const reportarNovedad = novedad => peticion('/novedades', 'POST', novedad);
+
+export const cancelarViaje = id => peticion(`/viajes/${id}/cancelar`, 'PUT');
+export const obtenerCombustible = () => peticion('/vehiculos/combustible');
+export const registrarCombustible = datos => peticion('/vehiculos/combustible', 'POST', datos);

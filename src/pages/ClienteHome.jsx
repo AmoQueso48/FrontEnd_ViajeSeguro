@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { crearViaje, obtenerMisViajes, calificarViaje } from '../services/api';
+import { crearViaje, obtenerMisViajes, calificarViaje, cancelarViaje } from '../services/api';
 
 export default function ClienteHome() {
+  const [busqueda, setBusqueda] = useState('');
+  const [filtro, setFiltro] = useState('');
   const [errorCarga, setErrorCarga] = useState('');
   const [origen, setOrigen] = useState('');
   const [destino, setDestino] = useState('');
@@ -46,6 +48,10 @@ export default function ClienteHome() {
       return;
     }
 
+    if (origen.trim().toLowerCase() === destino.trim().toLowerCase() || new Date(fechaHora) <= new Date()) {
+      alert('La fecha debe ser futura y el origen y destino deben ser distintos.');
+      return;
+    }
     setEnviando(true);
     try {
       await crearViaje({
@@ -66,7 +72,7 @@ export default function ClienteHome() {
       cargarMisViajes();
     } catch (error) {
       console.error('Error al solicitar viaje:', error);
-      alert('❌ No se pudo registrar el viaje. Verifica los datos o tu sesión.');
+      alert(error.message);
     } finally {
       setEnviando(false);
     }
@@ -79,7 +85,7 @@ export default function ClienteHome() {
       cargarMisViajes();
     } catch (error) {
       console.error('Error al calificar viaje:', error);
-      alert('❌ No se pudo guardar la calificación.');
+      alert('No se pudo guardar la calificación.');
     }
   };
 
@@ -99,7 +105,7 @@ export default function ClienteHome() {
 
   return (
     <div className="d-flex flex-column min-vh-100 bg-light">
-      <Header />
+      <Header busqueda={busqueda} onBuscar={setBusqueda} />
       {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
       <div className="pp-hero mb-5">
@@ -113,7 +119,7 @@ export default function ClienteHome() {
 
       <div className="container flex-grow-1 mb-5">
         <div className="row g-4 align-items-center">
-          
+
           <div className="col-lg-6">
             <div className="card shadow-sm border-0 overflow-hidden h-100">
               <img 
@@ -214,6 +220,11 @@ export default function ClienteHome() {
         <section className="mt-5">
           <div className="card p-4 shadow-sm border-0">
             <h3 className="h4 fw-bold mb-3">Mis viajes solicitados</h3>
+            <label htmlFor="filtro-viajes">Filtrar por estado</label>
+            <select id="filtro-viajes" className="form-select mb-3" value={filtro} onChange={e => setFiltro(e.target.value)}>
+              <option value="">Todos</option>
+              {['PENDIENTE','ASIGNADO','EN_CURSO','CON_RETRASO','FINALIZADO','CANCELADO'].map(e => <option key={e}>{e}</option>)}
+            </select>
 
             {cargandoViajes ? (
               <p className="text-muted mb-0">Cargando historial de viajes...</p>
@@ -233,7 +244,7 @@ export default function ClienteHome() {
                     </tr>
                   </thead>
                   <tbody>
-                    {misViajes.map((viaje) => (
+                    {misViajes.filter(v => (!filtro || v.estado === filtro) && `${v.origen} ${v.destino}`.toLowerCase().includes(busqueda.trim().toLowerCase())).map((viaje) => (
                       <tr key={viaje.id}>
                         <td className="fw-semibold">{viaje.origen} → {viaje.destino}</td>
                         <td>{new Date(viaje.fechaHora).toLocaleString('es-CL')}</td>
@@ -249,7 +260,12 @@ export default function ClienteHome() {
                           </span>
                         </td>
                         <td className="text-end">
-                          {viaje.calificacion ? (
+                          {viaje.estado === 'PENDIENTE' ? (
+                            <button className="btn btn-outline-danger btn-sm" type="button" onClick={async () => {
+                              if (!window.confirm('¿Cancelar esta solicitud?')) return;
+                              try { await cancelarViaje(viaje.id); await cargarMisViajes(); } catch (e) { alert(e.message); }
+                            }}>Cancelar</button>
+                          ) : viaje.calificacion ? (
                             <span className="fw-bold text-warning">
                               {'★'.repeat(viaje.calificacion)} ({viaje.calificacion}/5)
                             </span>
