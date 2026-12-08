@@ -13,12 +13,12 @@ it('envía el token y consulta solo mis viajes', async () => {
   localStorage.setItem('token','test');
   const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>[]}); vi.stubGlobal('fetch',fetchMock);
   await obtenerMisViajes();
-  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/v1/viajes/mis-viajes'),expect.objectContaining({headers:expect.objectContaining({Authorization:'Bearer test'})}));
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/v1/reservas/mis-viajes'),expect.objectContaining({headers:expect.objectContaining({Authorization:'Bearer test'})}));
 });
 it('registro usa la ruta register', async () => {
   const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>({rol:'CLIENTE'})}); vi.stubGlobal('fetch',fetchMock);
   await registrarUsuario({email:'demo@test.cl'});
-  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/auth/register'),expect.objectContaining({method:'POST'}));
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/acceso/register'),expect.objectContaining({method:'POST'}));
 });
 it('no presenta un 403 como éxito', async () => {
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:403,json:async()=>({})}));
@@ -30,12 +30,12 @@ it('cancela una solicitud mediante PUT autenticado', async () => {
   const mock = vi.fn().mockResolvedValue({ok:true, json:async()=>({estado:'CANCELADO'})});
   vi.stubGlobal('fetch', mock);
   await cancelarViaje(7);
-  expect(mock).toHaveBeenCalledWith(expect.stringContaining('/viajes/7/cancelar'), expect.objectContaining({method:'PUT', headers:expect.objectContaining({Authorization:'Bearer test'})}));
+  expect(mock).toHaveBeenCalledWith(expect.stringContaining('/reservas/7/cancelar'), expect.objectContaining({method:'PUT', headers:expect.objectContaining({Authorization:'Bearer test'})}));
 });
 it('envía litros y costo al registrar combustible', async () => {
   const datos = {vehiculoId: 1, litros: 30, costo: 30000};
   const mock = vi.fn().mockResolvedValue({ok:true, json:async()=>datos});
   vi.stubGlobal('fetch', mock);
   await registrarCombustible(datos);
-  expect(mock).toHaveBeenCalledWith(expect.stringContaining('/vehiculos/combustible'), expect.objectContaining({method:'POST', body: JSON.stringify(datos)}));
+  expect(mock).toHaveBeenCalledWith(expect.stringContaining('/abastecimiento'), expect.objectContaining({method:'POST', body: JSON.stringify(datos)}));
 });

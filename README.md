@@ -1,82 +1,61 @@
-# ViajeSeguro – SmartRoute | Frontend
+# ViajeSeguro — Frontend EFT
 
-Equipo PeakPulse · Desarrollo Fullstack II · Evaluación parcial 3
+Aplicación React, Vite y Bootstrap para gestión de transporte. Consume exclusivamente el Gateway local del backend.
 
-SmartRoute es nuestra aplicación web para la gestión de viajes y flota de ViajeSeguro. En esta parcial reutilizamos las pantallas de React y las conectamos con Spring Boot y MySQL. La aplicación cuenta con tres perfiles y se encuentra alojada en una instancia privada de AWS EC2.
+## Requisitos y arranque
 
-## Funciones
+- Node.js compatible con las dependencias del lockfile (recomendado 24.15.0 o superior de la rama 24).
+- MySQL y los seis procesos del backend: Gateway 8080, Identidad 8081, Flota 8082, Operaciones 8083, Reportes 8084, Catalogo 8085.
+- Mantener la misma clave JWT en todos los servicios backend.
 
-- Cliente: registro, solicitud de viajes, búsqueda, filtros, estado, cancelación de solicitudes pendientes y calificación.
-- Conductor: orden asignada, inicio y finalización del viaje y reporte de novedades.
-- Administrador: asignación de recursos, gestión de flota, mantenimiento por kilometraje, combustible y reportes.
-
-## Tecnologías y estructura
-
-React, JavaScript/JSX, Vite, Bootstrap, React Router, fetch y Vitest. `src/pages` contiene los portales; `src/components`, los componentes y rutas protegidas; `src/services/api.js`, la comunicación REST. La sesión se conserva con JWT y localStorage, y los permisos se comprueban en el backend.
-
-## Instalación local
-
-Requisitos: Git, Node.js LTS compatible con Vite 8, npm, navegador y [backend](https://github.com/AmoQueso48/BackEnd_ViajeSeguro) ejecutándose.
+Desde la carpeta frontend:
 
 ```powershell
-git clone https://github.com/AmoQueso48/FrontEnd_ViajeSeguro.git
-cd FrontEnd_ViajeSeguro
-npm ci --include=dev
+Remove-Item Env:VITE_API_URL -ErrorAction SilentlyContinue
+npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Abrir http://localhost:5173. La API predeterminada es `http://localhost:8080/api/v1`; se puede configurar `VITE_API_URL` antes de iniciar Vite.
+Abrir http://localhost:5173. La URL API por defecto es http://localhost:8080/api/v1. Si se modifica, debe seguir apuntando al Gateway. Para mantener el proyecto local no es necesario AWS.
 
-Cuentas locales: mosquito@gmail.com, conductor@gmail.com, conductor2@gmail.com y admin@gmail.com, con contraseña `123456` únicamente en local. Seleccionar el perfil correspondiente. En EC2 se utilizan credenciales privadas diferentes.
+## Perfiles y navegación
 
-## Testing
+- Cliente: resumen, nueva solicitud, viajes propios, detalle, cancelación, calificación, catálogo y perfil.
+- Conductor: resumen, viajes asignados, detalle, estados, reporte de incidencia y perfil.
+- Administrador: indicadores, usuarios, vehículos, catálogo, combustible, mantenimiento, viajes, asignaciones, incidencias, reportes y perfil.
+
+Usar las cuentas ya existentes de la base MySQL (por ejemplo admin@gmail.com, mosquito@gmail.com y conductor@gmail.com, si la carga de demo está habilitada). Las contraseñas corresponden al backend local.
+
+## Máscaras API
+
+| Módulo | Ruta pública |
+| --- | --- |
+| Identidad | /acceso, /personas |
+| Flota | /unidades, /abastecimiento, /revisiones |
+| Operaciones | /reservas, /alertas |
+| Reportes | /analitica/indicadores |
+| Catálogo | /servicios |
+
+## Pruebas
 
 ```powershell
 npm test
+npm run coverage
 npm run build
 ```
 
-Vitest incluye seis pruebas del servicio API con mocks de fetch: sesión, token, registro, rechazo 403, cancelación y combustible. Las pruebas archivadas de la parcial anterior no forman parte de la suite actual. La compilación genera `dist`.
+Las pruebas Vitest conservan el mantenedor de usuarios y verifican la comunicación con los alias, validaciones y manejo de sesión. Confirmar con el profesor si Vitest está autorizado en EFT. No confundir pruebas programadas con aprobadas.
 
-## Despliegue en AWS EC2
+## Demostración
 
-El backend y MySQL se ejecutan en Amazon Linux 2023. Consultar DESPLIEGUE_EC2.md del repositorio backend para preparar la instancia. El frontend se sirve mediante Nginx sin instalar Node.js en EC2.
+1. Ingresar como administrador, revisar usuarios y los mantenedores (crear, consultar, editar, eliminar datos de prueba).
+2. Ingresar como cliente, consultar catálogo y solicitar un viaje con fecha futura.
+3. Ingresar como administrador, seleccionar la solicitud en Asignaciones y asignar conductor y vehículo.
+4. Ingresar como conductor asignado, iniciar viaje, reportar incidencia y finalizar.
+5. Ingresar como administrador, resolver incidencia y revisar reportes; exportar CSV.
+6. Ingresar como cliente, consultar y calificar el viaje finalizado.
+7. Recargar página, comprobar persistencia de sesión y probar acceso a /admin con cliente.
 
-1. Compilar en Windows y transferir (sustituir RUTA_CLAVE y DNS_EC2):
+## Límites del backend actual
 
-```powershell
-$env:VITE_API_URL="/api/v1"
-npm run build
-scp -r -i "RUTA_CLAVE" ".\dist" ec2-user@DNS_EC2:/home/ec2-user/
-scp -i "RUTA_CLAVE" ".\deploy\viajeseguro.conf" ec2-user@DNS_EC2:/home/ec2-user/
-```
-
-2. En EC2:
-
-```bash
-sudo dnf install -y nginx
-sudo mkdir -p /var/www/viajeseguro
-sudo cp -r ~/dist/. /var/www/viajeseguro/
-sudo chmod -R a+rX /var/www/viajeseguro
-sudo cp ~/viajeseguro.conf /etc/nginx/conf.d/viajeseguro.conf
-sudo nginx -t
-sudo systemctl enable --now nginx
-sudo systemctl reload nginx
-curl -I http://127.0.0.1:8082/
-```
-
-Nginx sirve React en 127.0.0.1:8082, resuelve las rutas de React Router y redirige `/api/` a Spring Boot en 127.0.0.1:8080.
-
-3. En Windows, abrir el túnel:
-
-```powershell
-ssh -i "RUTA_CLAVE" -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8082:127.0.0.1:8082 ec2-user@DNS_EC2
-```
-
-Abrir http://localhost:8082 y usar las credenciales del laboratorio. No es necesario iniciar Vite, Java ni MySQL localmente. Mantener el túnel abierto; el sitio no dispone de una URL pública. El acceso depende del laboratorio activo y de la autorización SSH.
-
-Para desarrollo local con backend remoto, usar el túnel 8081 a 8080 y configurar `$env:VITE_API_URL="http://localhost:8081/api/v1"` antes de iniciar Vite. Para volver al backend local, quitar la variable con `Remove-Item Env:VITE_API_URL -ErrorAction SilentlyContinue`.
-
-## Alcance
-
-El mantenimiento se basa en kilometraje ingresado manualmente y los reportes son acumulados. No se incluye GPS en tiempo real. Las contraseñas, claves PEM y tokens no se versionan ni se incluyen en las evidencias.
+Las solicitudes aceptan únicamente SR001–SR004; se muestran estos códigos cuando están activos en Catálogo. No se calcula ni cobra automáticamente el precio del viaje. El detalle de cliente/conductor se obtiene de /reservas/mis-viajes. La edición y eliminación de solicitudes pendientes están disponibles para ADMIN; cliente puede cancelar. No se inventaron endpoints para historial de incidencias del conductor, edición de perfil, filtros de reportes por fechas o contacto. Los informes son totales del backend y la exportación CSV se genera en React.

@@ -1,10 +1,8 @@
 import { usuarioActual } from '../services/api';
 import { Link } from 'react-router-dom';
-
 export default function Footer() {
-  const rol = usuarioActual()?.rol;
-  return (
-    <footer className="pp-footer mt-5 py-4">
+    const rol = usuarioActual()?.rol;
+    return (<footer className="pp-footer mt-5 py-4">
       <div className="container">
         <div className="row g-4 small">
           <div className="col-md-4">
@@ -37,6 +35,5 @@ export default function Footer() {
           © {new Date().getFullYear()} Viaje Seguro — Todos los derechos reservados.
         </p>
       </div>
-    </footer>
-  );
+    </footer>);
 }

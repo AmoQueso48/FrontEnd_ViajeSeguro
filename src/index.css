@@ -52,3 +52,23 @@ body { margin: 0; }
   background: var(--pp-azul-oscuro) url('./assets/login.jpg') center top / cover no-repeat;
 }
 .pp-login .container { width: 100%; }
+
+.marca { display:flex; align-items:center; gap:.6rem; font-weight:700; color:inherit; text-decoration:none; }
+.marca img { width:36px; height:36px; object-fit:contain; }
+.public-nav { background:#173a5a; color:white; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding:1rem 5%; }
+.public-nav nav { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.public-nav nav a:not(.btn) { color:white; text-decoration:none; }
+.inicio-hero { background-size:cover; background-position:center; color:white; min-height:360px; display:flex; align-items:center; }
+.inicio-hero h1 { max-width:650px; font-size:clamp(2rem,5vw,3.5rem); }
+.auth-wrap { padding:3rem 1rem; background:#e9eff5; }
+.auth-card { max-width:440px; margin:auto; }
+.portal { min-height:100vh; display:grid; grid-template-columns:230px minmax(0,1fr); }
+.portal-menu { background:#173a5a; color:white; padding:1.25rem; }
+.portal-menu nav { display:grid; gap:.25rem; }
+.portal-menu nav a { color:#e1eaf3; text-decoration:none; padding:.65rem .8rem; border-radius:.45rem; }
+.portal-menu nav a.active, .portal-menu nav a:hover { background:#2a6a8e; color:white; }
+.portal-contenido { min-width:0; display:flex; flex-direction:column; }
+.portal-contenido main { flex:1; }
+.portal-barra { background:white; border-bottom:1px solid #e0e6ed; display:flex; justify-content:space-between; gap:1rem; padding:1rem 1.5rem; flex-wrap:wrap; }
+.tabla-panel { background:white; border:1px solid #e0e6ed; border-radius:.6rem; padding:1rem; }
+@media(max-width:767px) { .portal { grid-template-columns:1fr; } .portal-menu nav { display:flex; flex-wrap:wrap; } .portal-menu nav a { padding:.4rem .65rem; } }
