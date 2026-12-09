@@ -1,4 +1,8 @@
-# ViajeSeguro — Frontend EFT
+# ViajeSeguro — SmartRoute | Frontend EFT
+
+**Equipo:** PeakPulse  
+**Integrantes:** Valentín y Lucas  
+**Evaluación:** Examen Final Transversal – Desarrollo Fullstack II (DSY1104)
 
 Aplicación React, Vite y Bootstrap para gestión de transporte. Consume exclusivamente el Gateway local del backend.
 
@@ -34,7 +38,7 @@ Usar las cuentas ya existentes de la base MySQL (por ejemplo admin@gmail.com, mo
 | Flota | /unidades, /abastecimiento, /revisiones |
 | Operaciones | /reservas, /alertas |
 | Reportes | /analitica/indicadores |
-| Catálogo | /servicios |
+| Catálogo | /tarifario, /servicios |
 
 ## Pruebas
 
@@ -44,7 +48,7 @@ npm run coverage
 npm run build
 ```
 
-Las pruebas Vitest conservan el mantenedor de usuarios y verifican la comunicación con los alias, validaciones y manejo de sesión. Confirmar con el profesor si Vitest está autorizado en EFT. No confundir pruebas programadas con aprobadas.
+Utilizamos Vitest y React Testing Library para verificar el mantenedor de usuarios, las solicitudes REST, las validaciones y el manejo de sesión. En la ejecución final registrada aprobamos 32 pruebas en cinco archivos. La cobertura V8 fue de 28,22% de sentencias, 20,11% de ramas, 19,26% de funciones y 30,75% de líneas. Incluimos el informe HTML en `coverage/index.html`. Las pruebas automatizadas no abarcan todo el código; complementamos los resultados con comprobaciones manuales.
 
 ## Demostración
 
@@ -56,6 +60,8 @@ Las pruebas Vitest conservan el mantenedor de usuarios y verifican la comunicaci
 6. Ingresar como cliente, consultar y calificar el viaje finalizado.
 7. Recargar página, comprobar persistencia de sesión y probar acceso a /admin con cliente.
 
-## Límites del backend actual
+## Alcance y cálculo de tarifas
 
-Las solicitudes aceptan únicamente SR001–SR004; se muestran estos códigos cuando están activos en Catálogo. No se calcula ni cobra automáticamente el precio del viaje. El detalle de cliente/conductor se obtiene de /reservas/mis-viajes. La edición y eliminación de solicitudes pendientes están disponibles para ADMIN; cliente puede cancelar. No se inventaron endpoints para historial de incidencias del conductor, edición de perfil, filtros de reportes por fechas o contacto. Los informes son totales del backend y la exportación CSV se genera en React.
+Las solicitudes muestran los tipos de servicio activos del catálogo y requieren una distancia estimada de al menos 0,1 km. El backend calcula y almacena el costo estimado según el precio base y el precio por kilómetro del servicio activo. No se realiza un cobro electrónico. El detalle de cliente/conductor se obtiene de `/reservas/mis-viajes`. La edición y eliminación de solicitudes pendientes están disponibles para ADMIN; el cliente puede cancelar según las reglas del backend. Los reportes son acumulados y la exportación CSV se genera en React. No implementamos GPS en tiempo real, facturación ni reportes por rango de fechas.
+
+Repositorio backend: [BackEnd_ViajeSeguro](https://github.com/AmoQueso48/BackEnd_ViajeSeguro).
